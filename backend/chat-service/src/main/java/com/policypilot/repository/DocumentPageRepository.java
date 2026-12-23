@@ -12,6 +12,6 @@ public interface DocumentPageRepository extends JpaRepository<DocumentPage, Long
     List<DocumentPage> findByDocumentIn(Collection<DocumentRecord> documents);
     List<DocumentPage> findByDocumentId(String documentId);
     
-    @Query("SELECT p FROM DocumentPage p JOIN p.document d WHERE d.status = 'ACTIVE' AND LOWER(p.content) LIKE LOWER(CONCAT('%', :term, '%'))")
+    @Query("SELECT p FROM DocumentPage p JOIN p.document d WHERE d.status = 'ACTIVE' AND (p.content LIKE CONCAT('%', :term, '%') OR d.title LIKE CONCAT('%', :term, '%'))")
     List<DocumentPage> searchActivePagesByTerm(@Param("term") String term);
 }

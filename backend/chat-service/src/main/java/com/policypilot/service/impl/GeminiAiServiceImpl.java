@@ -93,9 +93,12 @@ public class GeminiAiServiceImpl implements AiService {
     private List<com.policypilot.service.WebSearchProvider> searchProviders;
 
     private static final Set<String> STOP_WORDS = new HashSet<>(Arrays.asList(
-        "what", "is", "the", "a", "an", "for", "to", "in", "of", "and", "or", 
-        "about", "how", "why", "who", "where", "can", "you", "please", "give", 
-        "me", "show", "get", "find", "minimum", "limit", "rules", "policy", "regulations"
+        "what", "is", "are", "was", "were", "will", "would", "should", "could", "does", "did",
+        "has", "have", "had", "the", "a", "an", "for", "to", "in", "of", "and", "or", "from", "with",
+        "under", "between", "through", "into", "about", "how", "why", "who", "where", "when", "which",
+        "can", "you", "please", "give", "me", "show", "get", "find", "many", "much", "any", "all",
+        "their", "there", "these", "those", "this", "that", "minimum", "maximum", "limit", "rules",
+        "policy", "regulations", "guidelines", "according"
     ));
 
     public GeminiAiServiceImpl(
@@ -157,7 +160,9 @@ public class GeminiAiServiceImpl implements AiService {
         }
 
         List<AIProvider> activeChain = new ArrayList<>();
-        if ("ollama".equalsIgnoreCase(configuredProvider)) {
+        if ("fallback".equalsIgnoreCase(configuredProvider) || "safefallback".equalsIgnoreCase(configuredProvider)) {
+            // Directly use offline SafeFallbackProvider without waiting on slow/unconfigured LLMs
+        } else if ("ollama".equalsIgnoreCase(configuredProvider)) {
             if (ollamaProvider != null && ollamaProvider.isAvailable()) {
                 activeChain.add(ollamaProvider);
             }
@@ -544,10 +549,22 @@ public class GeminiAiServiceImpl implements AiService {
             return Collections.emptyList();
         }
 
+        // Pick up to 4 most-specific terms for SQL retrieval (prioritizing acronyms/regulators and longer domain words)
+        List<String> sortedTerms = new ArrayList<>(terms);
+        Set<String> domainAnchors = new HashSet<>(Arrays.asList("kce", "ugc", "aicte", "phd", "nptel", "swayam", "mooc", "posh", "icc", "abc", "irb", "nba", "naac", "nirf", "nta", "cgpa"));
+        sortedTerms.sort((a, b) -> {
+            int scoreA = (domainAnchors.contains(a) ? 100 : 0) + a.length();
+            int scoreB = (domainAnchors.contains(b) ? 100 : 0) + b.length();
+            return Integer.compare(scoreB, scoreA);
+        });
+        List<String> sqlTerms = sortedTerms.subList(0, Math.min(4, sortedTerms.size()));
+
         List<DocumentPage> allMatchingPages = new ArrayList<>();
         Set<Long> seenPageIds = new HashSet<>();
-        for (String term : terms) {
+        Map<String, Integer> termDocCount = new HashMap<>();
+        for (String term : sqlTerms) {
             List<DocumentPage> pages = pageRepository.searchActivePagesByTerm(term);
+            termDocCount.put(term, pages.isEmpty() ? 1 : pages.size());
             for (DocumentPage p : pages) {
                 if (scopedDoc != null && !p.getDocument().getId().equals(scopedDoc.getId())) {
                     continue;
@@ -566,11 +583,18 @@ public class GeminiAiServiceImpl implements AiService {
         long totalPagesInDb = pageRepository.count();
         if (totalPagesInDb == 0) totalPagesInDb = 1;
         final double totalDocs = totalPagesInDb;
-        
-        Map<String, Integer> termDocCount = new HashMap<>();
+
+        // Compute remaining term frequencies in-memory without extra SQL table scans
         for (String term : terms) {
-            int count = pageRepository.searchActivePagesByTerm(term).size();
-            termDocCount.put(term, count == 0 ? 1 : count);
+            if (!termDocCount.containsKey(term)) {
+                int inMemCount = 0;
+                for (DocumentPage p : allMatchingPages) {
+                    if (p.getContent() != null && p.getContent().toLowerCase().contains(term)) {
+                        inMemCount++;
+                    }
+                }
+                termDocCount.put(term, Math.max(1, inMemCount));
+            }
         }
 
         class PageScore implements Comparable<PageScore> {
@@ -883,7 +907,9 @@ public class GeminiAiServiceImpl implements AiService {
 
         // Rank the providers based on configuredProvider
         List<AIProvider> activeChain = new ArrayList<>();
-        if ("ollama".equalsIgnoreCase(configuredProvider)) {
+        if ("fallback".equalsIgnoreCase(configuredProvider) || "safefallback".equalsIgnoreCase(configuredProvider)) {
+            // Directly use offline SafeFallbackProvider without waiting on slow/unconfigured LLMs
+        } else if ("ollama".equalsIgnoreCase(configuredProvider)) {
             if (ollamaProvider != null && ollamaProvider.isAvailable()) {
                 activeChain.add(ollamaProvider);
             }
@@ -977,6 +1003,12 @@ public class GeminiAiServiceImpl implements AiService {
         }
 
         if (isPolicyQueryOffline(question, history)) {
+            fallback.setIntent("POLICY");
+            fallback.setNeedsRag(true);
+            fallback.setSearchQuery(question);
+            fallback.setConversationalResponse(null);
+        } else if (question != null && question.trim().split("\\s+").length >= 3) {
+            // Try RAG + SafeFallbackProvider for any substantive non-greeting query when LLMs are unavailable
             fallback.setIntent("POLICY");
             fallback.setNeedsRag(true);
             fallback.setSearchQuery(question);
@@ -1427,10 +1459,22 @@ public class GeminiAiServiceImpl implements AiService {
         if (question == null) return false;
         String q = question.toLowerCase();
         List<String> indicators = Arrays.asList(
-            "according to", "policy", "document", "regulation", "guideline", "guidelines", "eligibility", 
-            "compliance", "penalty", "requirement", "requirements", "provision", "provisions", "section", "clause", "page", 
-            "ugc", "aicte", "conduct studies", "research", "malpractice", "marks", "attendance", 
-            "exam", "degree", "admission", "course", "college", "university", "institute",
+            "according to", "policy", "policies", "document", "documents", "regulation", "regulations",
+            "guideline", "guidelines", "eligibility", "eligible", "compliance", "penalty", "penalties",
+            "requirement", "requirements", "provision", "provisions", "section", "clause", "page",
+            "ugc", "aicte", "kce", "karpagam", "naac", "nba", "nirf", "nta", "moe", "nep", "aiu",
+            "conduct studies", "research", "malpractice", "marks", "attendance", "cgpa", "backlog", "backlogs",
+            "exam", "examination", "degree", "admission", "course", "courses", "credit", "credits",
+            "elective", "electives", "graduation", "curriculum", "syllabus", "handbook",
+            "swayam", "nptel", "mooc", "waive", "waiver", "internship", "internships",
+            "plagiarism", "similarity", "turnitin", "urkund", "integrity",
+            "hostel", "curfew", "outpass", "out-pass", "warden",
+            "library", "borrow", "borrowing", "books", "fine", "fines",
+            "placement", "placements", "phd", "ph.d", "doctoral", "ragging", "grievance", "sgrc",
+            "posh", "icc", "harassment", "tuition", "fee", "fees", "installment",
+            "startup", "patent", "ipr", "industrial visit", "consultancy", "irb", "ethics",
+            "abc", "digilocker", "smartwatch", "prohibited", "sports", "wifi", "network",
+            "college", "university", "institute", "student", "students", "faculty", "academic", "semester",
             "responsible", "owes", "apply to", "scheme", "yojana", "program", "programme", "solar",
             "electricity", "energy", "power", "surya", "ghar", "circular", "notice", "bulletin",
             "meeting", "minutes", "approval", "scholarship", "rule", "rules", "purpose"

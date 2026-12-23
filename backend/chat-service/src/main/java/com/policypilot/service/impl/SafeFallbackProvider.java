@@ -166,12 +166,14 @@ public class SafeFallbackProvider implements AIProvider {
                     }
                 }
                 
-                if (matchIdx != -1) {
-                    int start = Math.max(0, matchIdx - 80);
-                    int end = Math.min(fullExcerpt.length(), matchIdx + 200);
+                if (fullExcerpt.length() <= 650) {
+                    displayExcerpt = fullExcerpt;
+                } else if (matchIdx != -1) {
+                    int start = Math.max(0, matchIdx - 140);
+                    int end = Math.min(fullExcerpt.length(), matchIdx + 420);
                     displayExcerpt = (start > 0 ? "..." : "") + fullExcerpt.substring(start, end).trim() + (end < fullExcerpt.length() ? "..." : "");
-                } else if (displayExcerpt.length() > 250) {
-                    displayExcerpt = displayExcerpt.substring(0, 247) + "...";
+                } else {
+                    displayExcerpt = fullExcerpt.substring(0, 647) + "...";
                 }
 
                 sb.append("- **").append(title).append("** (Page ").append(pageNum)
