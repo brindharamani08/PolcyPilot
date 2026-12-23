@@ -1,0 +1,33 @@
+# Dependencies & Build Outputs
+node_modules/
+target/
+dist/
+build/
+.output/
+.tanstack/
+.wrangler/
+.nitro/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime Storage & Logs
+data/
+*.log
+*.log.*
+*.gz
+logs/
+
+# IDE & OS Files
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+*.iml
+.DS_Store
+Thumbs.db
