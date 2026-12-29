@@ -1,10 +1,12 @@
 server:
-  port: 8090
+  port: ${PORT:8090}
 
 spring:
   application:
     name: api-gateway
   cloud:
+    discovery:
+      enabled: ${EUREKA_ENABLED:true}
     gateway:
       httpclient:
         connect-timeout: 10000
@@ -32,29 +34,32 @@ spring:
             allowCredentials: true
       routes:
         - id: auth-service
-          uri: lb://auth-service
+          uri: ${AUTH_SERVICE_URI:lb://auth-service}
           predicates:
             - Path=/api/v1/auth/**
         - id: user-service
-          uri: lb://user-service
+          uri: ${USER_SERVICE_URI:lb://user-service}
           predicates:
             - Path=/api/v1/profile/**, /api/v1/users/**, /api/v1/admin/**
         - id: chat-service
-          uri: lb://chat-service
+          uri: ${CHAT_SERVICE_URI:lb://chat-service}
           predicates:
             - Path=/api/v1/conversations/**, /api/v1/documents/**
 
 eureka:
   client:
+    enabled: ${EUREKA_ENABLED:true}
+    register-with-eureka: ${EUREKA_ENABLED:true}
+    fetch-registry: ${EUREKA_ENABLED:true}
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
   instance:
     prefer-ip-address: true
     ip-address: 127.0.0.1
 
 app:
   jwt:
-    secret: change-this-to-a-base64-secret-with-at-least-32-bytes
+    secret: ${JWT_SECRET:change-this-to-a-base64-secret-with-at-least-32-bytes}
 
 logging:
   file:
