@@ -15,7 +15,8 @@ build/
 .env.*.local
 
 # Runtime Storage & Logs
-data/
+backend/**/data/
+/data/
 *.log
 *.log.*
 *.gz
