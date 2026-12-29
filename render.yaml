@@ -16,20 +16,6 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: MAIL_HOST
-        value: smtp.gmail.com
-      - key: MAIL_PORT
-        value: "587"
-      - key: MAIL_USERNAME
-        sync: false
-      - key: MAIL_PASSWORD
-        sync: false
-      - key: ADMIN_SEED_EMAIL
-        sync: false
-      - key: ADMIN_SEED_PASSWORD
-        sync: false
-      - key: ADMIN_EMAILS
-        sync: false
 
   - type: web
     name: policypilot-user-service
@@ -64,8 +50,6 @@ services:
         sync: false
       - key: AI_PROVIDER
         value: fallback
-      - key: GEMINI_API_KEY
-        sync: false
 
   - type: web
     name: policypilot-api-gateway
@@ -81,18 +65,3 @@ services:
           type: web
           name: policypilot-auth-service
           envVarKey: JWT_SECRET
-      - key: AUTH_SERVICE_URI
-        fromService:
-          type: web
-          name: policypilot-auth-service
-          property: url
-      - key: USER_SERVICE_URI
-        fromService:
-          type: web
-          name: policypilot-user-service
-          property: url
-      - key: CHAT_SERVICE_URI
-        fromService:
-          type: web
-          name: policypilot-chat-service
-          property: url
