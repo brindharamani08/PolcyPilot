@@ -1,12 +1,16 @@
 # PolicyPilot — AI-Powered Regulatory Knowledge Retrieval & Compliance Platform
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-polcy--pilot--tt5h.vercel.app-7C3AED?style=for-the-badge&logo=vercel&logoColor=white)](https://polcy-pilot-tt5h.vercel.app)
 ![Java](https://img.shields.io/badge/Java-17%20LTS-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.8-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2024.0.0-6DB33F?style=flat-square&logo=spring&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.2-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8.1.5-646CFF?style=flat-square&logo=vite&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.0%20%7C%20TiDB%20Cloud-4479A1?style=flat-square&logo=mysql&logoColor=white)
 ![AI](https://img.shields.io/badge/AI-Gemini%20%2B%20Ollama%20RAG-8E75B2?style=flat-square)
+
+> **Live Application:** **https://polcy-pilot-tt5h.vercel.app**  
+> *(Hosted on Vercel + Render Docker Microservices + TiDB Cloud Serverless. Note: Free Render backend containers wake up in ~30–60s on the first request after 15 mins of inactivity.)*
 
 **PolicyPilot** is an enterprise-grade, **Retrieval-Augmented Generation (RAG)** and **regulatory compliance intelligence platform** built on a distributed **Spring Boot Microservices** and **React 19** architecture. It eliminates manual searching through dense multi-page higher-education statutory documents (UGC, AICTE, MoE, NAAC, NBA, NTA, NIRF, and institutional circulars) by delivering verified, strictly grounded natural-language answers with clickable **page-level PDF citations**, an **autonomous regulatory web crawler**, and an **AI Compliance Risk Predictor**.
 
@@ -153,6 +157,13 @@ npm run dev
 ```
 
 Open **`http://localhost:8080`** in your browser and **`http://localhost:8761`** to inspect Eureka service registrations.
+
+---
+
+## Cloud Deployment Architecture
+* **Frontend:** Deployed on **Vercel** (`frontend/` with Nitro `vercel` preset) connecting via `VITE_API_BASE_URL`
+* **Backend Microservices:** Deployed as containerized Docker Web Services on **Render** via [`render.yaml`](render.yaml) (`api-gateway`, `auth-service`, `user-service`, `chat-service`)
+* **Cloud Database:** **TiDB Cloud Serverless** (MySQL-compatible relational + policy page store)
 
 ---
 
